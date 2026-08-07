@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Báo cáo đối soát Quận 9 - Real-time Dashboard</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js">
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js">
+</script>
+<style>
+:root {
+  --bg: #f0fdf4;
+  --primary: #0f766e;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --card-bg: #ffffff;
+  --border: #d1d5db;
+  --text: #1f2937;
+  --text-light: #6b7280;
+  --hover: #f9fafb;
+}
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.header {
+  background: var(--primary);
+  color: #fff;
+  padding: 16px 24px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.header h1 {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.header .sub {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+  background: var(--card-bg);
+  padding: 12px 16px;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.controls label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-light);
+}
+.controls select,
+.controls input[type="date"] {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: #fff;
+}
+.btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: #0d5d56;
+}
+.btn-success {
+  background: var(--success);
+  color: #fff;
+}
+.btn-success:hover {
+  background: #15803d;
+}
+.btn-gray {
+  background: #e5e7eb;
+  color: var(--text);
+}
+.btn-gray:hover {
+  background: #d1d5db;
+}
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn-danger:hover {
+  background: #b91c1c;
+}
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kpi-card {
+  background: var(--card-bg);
+  padding: 16px 20px;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border-left: 4px solid var(--primary);
+}
+.kpi-card .label {
+  font-size: 0.8rem;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.kpi-card .value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 4px;
+}
+.kpi-card.danger {
+  border-left-color: var(--danger);
+}
+.kpi-card.success {
+  border-left-color: var(--success);
+}
+.chart-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.chart-card {
+  background: var(--card-bg);
+  padding: 16px;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.chart-card h3 {
+  font-size: 0.95rem;
+  margin-bottom: 12px;
+  color: var(--primary);
+}
+@media (max-width: 768px) {
+  .chart-row {
+    grid-template-columns: 1fr;
+  }
+}
+.table-wrapper {
+  overflow-x: auto;
+  background: var(--card-bg);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  max-height: 65vh;
+  overflow-y: auto;
+}
+.table-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  min-width: 1600px;
+}
+.table-wrapper th,
+.table-wrapper td {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+.table-wrapper th {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  position: sticky;
+  z-index: 2;
+}
+.table-wrapper td:first-child,
+.table-wrapper th:first-child {
+  text-align: center;
+}
+.table-wrapper tr:nth-child(even) td {
+  background: #f9fafb;
+}
+.table-wrapper tr:hover td {
+  background: #ecfdf5;
+}
+.c-danger {
+  color: var(--danger);
+  font-weight: 700;
+}
+.c-success {
+  color: var(--success);
+  font-weight: 700;
+}
+.empty-msg {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-light);
+  font-size: 1rem;
+}
+.loading {
+  text-align: center;
+  padding: 40px;
+  color: var(--primary);
+}
+.sticky-r1 {
+  top: 0;
+}
+.sticky-r2 {
+  top: 37px;
+}
+.sticky-r3 {
+  top: 74px;
+}
+.sticky-r4 {
+  top: 111px;
+}
+.sticky-r5 {
+  top: 148px;
+}
+.footer {
+  text-align: center;
+  padding: 12px;
+  color: var(--text-light);
+  font-size: 0.75rem;
+  margin-top: 8px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>📊 Báo cáo đối soát Quận 9</h1>
+      <div class="sub">Real-time Dashboard · Google Sheets · Tự động cập nhật 30s</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-gray" onclick="doRefresh()">🔄 Refresh</button>
+      <button class="btn btn-success" onclick="doExcel()">📥 Excel</button>
+      <button class="btn btn-danger" onclick="doPDF()">📄 PDF</button>
+    </div>
+  </div>
+
+  <div class="controls" id="filterBar">
+    <label>📅 Tháng:</label>
+    <select id="selMonth">
+      <option value="">Tất cả</option>
+    </select>
+    <label>Từ ngày:</label>
+    <input type="date" id="fromDate">
+    <label>Đến ngày:</label>
+    <input type="date" id="toDate">
+    <button class="btn btn-primary" onclick="applyFilter()">🔍 Lọc</button>
+    <button class="btn btn-gray" onclick="resetFilter()">↺ Reset</button>
+    <span id="filterInfo" style="font-size:0.8rem;color:var(--text-light);margin-left:8px;"></span>
+  </div>
+
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="chart-row">
+    <div class="chart-card">
+      <h3>📈 Xu hướng theo ngày</h3>
+      <canvas id="lineChart" width="600" height="280"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>📊 Tổng hợp theo tháng</h3>
+      <canvas id="barChart" width="600" height="280"></canvas>
+    </div>
+  </div>
+
+  <div class="table-wrapper" id="tableWrapper">
+    <div class="loading" id="loadingMsg">⏳ Đang tải dữ liệu từ Google Sheets...</div>
+    <table id="dataTable" style="display:none;"></table>
+    <div class="empty-msg" id="emptyMsg" style="display:none;">⚠️ Không tìm thấy dữ liệu phù hợp với bộ lọc. Vui lòng thử lại!</div>
+  </div>
+
+  <div class="footer">© 2025 Báo cáo Quận 9 · Dữ liệu từ Google Sheets · Cập nhật: <span id="lastUpdate">--</span></div>
+</div>
+
+<script>
+// ============ CONFIG ============
+const SHEET_ID = '1Dd9ZTW1QOBQSIPFcsA5d04HCaVfE4XCZpuV7stLj6-Q';
+const SHEET_NAME = 'Báo cáo Quận 9';
+const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?sheet=${encodeURIComponent(SHEET_NAME)}&tqx=out:json&tq=`;
+
+const COL_DATE = 0;
+const COL_HIS  = 5;
+const COL_MONEY= 15;
+const COL_DIFF = 16;
+
+const HEADERS_R5 = [
+  'NGÀY','NGTRU Q9 HIS VP','PM Vũ Phong','TỔNG CỘNG',
+  'NỘI TRÚ Q9 EHOS','TỔNG CỘNG HIS (NT+NGT)',
+  'TM 1111','POS 1121.20','Pos 113','Miễn giảm 3538.01',
+  'QR 1121.29','Online 113','Thẻ NT VTB 1388.06','TREO 1318.02',
+  'QR BIDV 1121.37','TỔNG CỘNG HIS TIỀN VỀ','CHÊNH LỆCH'
+];
+
+// ============ GLOBAL STATE ============
+let raw = [];
+let filtered = [];
+let autoRefreshTimer = null;
+
+// ============ UTILS ============
+function toNum(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  if (typeof v === 'number') return v;
+  let s = String(v).replace(/[^\d,.\-]/g, '').replace(/,/g, '');
+  let n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+function fmtNum(n) {
+  if (n === null || n === undefined || isNaN(n)) return '0';
+  return Number(n).toLocaleString('vi-VN');
+}
+
+function fmtDate(d) {
+  if (!d || !(d instanceof Date) || isNaN(d.getTime())) return '';
+  const dd = String(d.getDate()).padStart(2,'0');
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function parseGoogleDate(str) {
+  const m = str.match(/Date\((\d+),\s*(\d+),\s*(\d+)\)/);
+  if (!m) return null;
+  const year = parseInt(m[1]);
+  const month = parseInt(m[2]);
+  const day = parseInt(m[3]);
+  return new Date(year, month, day);
+}
+
+// ============ PARSE GVIZ ============
+function parseGViz(text) {
+  let jsonStr = null;
+  const re = /google\.visualization\.Query\.setResponse\(([\s\S]*?)\);?\s*$/;
+  const rm = text.match(re);
+  if (rm) {
+    jsonStr = rm[1];
+  } else {
+    const start = text.indexOf('setResponse(');
+    if (start === -1) throw new Error('Không tìm thấy setResponse');
+    const open = text.indexOf('(', start);
+    const close = text.lastIndexOf(')');
+    if (open === -1 || close === -1) throw new Error('Không parse được JSON');
+    jsonStr = text.substring(open + 1, close);
+  }
+  const obj = JSON.parse(jsonStr);
+  if (!obj.table || !obj.table.rows) throw new Error('Cấu trúc JSON không hợp lệ');
+
+  const rows = [];
+  for (let i = 5; i < obj.table.rows.length; i++) {
+    const r = obj.table.rows[i];
+    if (!r.c) continue;
+    const row = [];
+    for (let j = 0; j < 17; j++) {
+      const cell = r.c[j];
+      if (!cell || cell.v === null || cell.v === undefined) {
+        row.push(null);
+        continue;
+      }
+      let v = cell.v;
+      if (typeof v === 'string' && v.startsWith('Date(')) {
+        const d = parseGoogleDate(v);
+        row.push(d);
+      } else if (v instanceof Date) {
+        row.push(v);
+      } else {
+        row.push(v);
+      }
+    }
+    if (row[COL_DATE] instanceof Date && !isNaN(row[COL_DATE].getTime())) {
+      rows.push(row);
+    }
+  }
+  return rows;
+}
+
+// ============ LOAD DATA ============
+async function loadData() {
+  document.getElementById('loadingMsg').style.display = 'block';
+  document.getElementById('dataTable').style.display = 'none';
+  document.getElementById('emptyMsg').style.display = 'none';
+
+  try {
+    const resp = await fetch(GVIZ_URL);
+    const text = await resp.text();
+    raw = parseGViz(text);
+    raw.sort((a, b) => a[COL_DATE] - b[COL_DATE]);
+
+    const months = new Set();
+    raw.forEach(r => {
+      if (r[COL_DATE] instanceof Date) months.add(r[COL_DATE].getMonth() + 1);
+    });
+    const sel = document.getElementById('selMonth');
+    sel.innerHTML = '<option value="">Tất cả</option>';
+    Array.from(months).sort((a,b)=>a-b).forEach(m => {
+      sel.innerHTML += `<option value="${m}">Tháng ${m}</option>`;
+    });
+
+    document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('vi-VN');
+    resetFilter();
+  } catch (err) {
+    console.error('Lỗi tải dữ liệu:', err);
+    document.getElementById('loadingMsg').innerHTML = `❌ Lỗi tải dữ liệu: ${err.message}. <button class="btn btn-gray" onclick="loadData()">Thử lại</button>`;
+  }
+}
+
+// ============ FILTER ============
+function applyFilter() {
+  const monthVal = document.getElementById('selMonth').value;
+  const fromVal = document.getElementById('fromDate').value;
+  const toVal = document.getElementById('toDate').value;
+
+  filtered = raw.filter(r => {
+    const d = r[COL_DATE];
+    if (!d || !(d instanceof Date) || isNaN(d.getTime())) return false;
+
+    if (monthVal !== '') {
+      if (d.getMonth() + 1 !== parseInt(monthVal)) return false;
+    }
+
+    if (fromVal) {
+      const fromD = new Date(fromVal + 'T00:00:00');
+      if (d < fromD) return false;
+    }
+
+    if (toVal) {
+      const toD = new Date(toVal + 'T23:59:59');
+      if (d > toD) return false;
+    }
+
+    return true;
+  });
+
+  document.getElementById('filterInfo').textContent = `Hiển thị ${filtered.length}/${raw.length} dòng`;
+  renderAll();
+}
+
+function resetFilter() {
+  document.getElementById('selMonth').value = '';
+  document.getElementById('fromDate').value = '';
+  document.getElementById('toDate').value = '';
+  filtered = [...raw];
+  document.getElementById('filterInfo').textContent = `Hiển thị ${filtered.length}/${raw.length} dòng`;
+  renderAll();
+}
+
+function doRefresh() {
+  loadData();
+}
+
+// ============ RENDER ============
+function renderAll() {
+  renderKPI();
+  renderTable();
+  renderCharts();
+}
+
+function renderKPI() {
+  const totalDays = filtered.length;
+  const totalHis = filtered.reduce((s, r) => s + toNum(r[COL_HIS]), 0);
+  const totalMoney = filtered.reduce((s, r) => s + toNum(r[COL_MONEY]), 0);
+  const totalDiff = filtered.reduce((s, r) => s + toNum(r[COL_DIFF]), 0);
+
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi-card"><div class="label">📅 Số ngày</div><div class="value">${totalDays}</div></div>
+    <div class="kpi-card"><div class="label">💰 Tổng HIS (cột F)</div><div class="value">${fmtNum(totalHis)}</div></div>
+    <div class="kpi-card success"><div class="label">🏦 Tổng tiền về (cột P)</div><div class="value">${fmtNum(totalMoney)}</div></div>
+    <div class="kpi-card ${totalDiff < 0 ? 'danger' : 'success'}"><div class="label">📉 Chênh lệch (cột Q)</div><div class="value">${fmtNum(totalDiff)}</div></div>
+  `;
+}
+
+function renderTable() {
+  const table = document.getElementById('dataTable');
+  const loading = document.getElementById('loadingMsg');
+  const empty = document.getElementById('emptyMsg');
+
+  loading.style.display = 'none';
+
+  if (filtered.length === 0) {
+    table.style.display = 'none';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+  table.style.display = 'table';
+
+  let html = '<thead>';
+
+  html += '<tr class="sticky-r1">';
+  for (let i = 1; i <= 17; i++) {
+    html += `<th>${i}</th>`;
+  }
+  html += '</tr>';
+
+  html += '<tr class="sticky-r2"><th colspan="17">Quận 9</th></tr>';
+
+  html += '<tr class="sticky-r3">';
+  html += '<th rowspan="3">NGÀY</th>';
+  html += '<th colspan="3">VP Ngoại trú</th>';
+  html += '<th rowspan="3">VP Nội trú</th>';
+  html += '<th rowspan="3">TỔNG CỘNG HIS NT+NGT</th>';
+  html += '<th colspan="9">PM 107</th>';
+  html += '<th rowspan="3">TỔNG CỘNG HIS TIỀN VỀ</th>';
+  html += '<th rowspan="3">CHÊNH LỆCH</th>';
+  html += '</tr>';
+
+  html += '<tr class="sticky-r4">';
+  html += '<th colspan="3">Chi tiết ngoại trú</th>';
+  html += '<th colspan="9">Chi tiết PM 107</th>';
+  html += '</tr>';
+
+  html += '<tr class="sticky-r5">';
+  HEADERS_R5.forEach(h => {
+    html += `<th>${h}</th>`;
+  });
+  html += '</tr>';
+  html += '</thead><tbody>';
+
+  filtered.forEach(r => {
+    html += '<tr>';
+    for (let j = 0; j < 17; j++) {
+      let val = r[j];
+      let cls = '';
+      let display = '';
+
+      if (j === COL_DATE) {
+        display = fmtDate(val);
+      } else if (j === COL_DIFF) {
+        const n = toNum(val);
+        display = fmtNum(n);
+        if (n < 0) cls = 'c-danger';
+        else if (n > 0) cls = 'c-success';
+      } else {
+        display = fmtNum(toNum(val));
+      }
+
+      html += `<td class="${cls}">${display}</td>`;
+    }
+    html += '</tr>';
+  });
+
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+// ============ CHARTS ============
+function renderCharts() {
+  renderLineChart();
+  renderBarChart();
+}
+
+function renderLineChart() {
+  const canvas = document.getElementById('lineChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.clientWidth - 32;
+  const H = canvas.height = 280;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (filtered.length === 0) {
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '14px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('Không có dữ liệu', W/2, H/2);
+    return;
+  }
+
+  const dateMap = new Map();
+  filtered.forEach(r => {
+    const d = r[COL_DATE];
+    const key = fmtDate(d);
+    if (!dateMap.has(key)) dateMap.set(key, { his: 0, money: 0 });
+    const entry = dateMap.get(key);
+    entry.his += toNum(r[COL_HIS]);
+    entry.money += toNum(r[COL_MONEY]);
+  });
+
+  const dates = Array.from(dateMap.keys());
+  const hisData = dates.map(d => dateMap.get(d).his);
+  const moneyData = dates.map(d => dateMap.get(d).money);
+
+  const maxVal = Math.max(...hisData, ...moneyData, 1);
+  const pad = { top: 20, right: 20, bottom: 50, left: 70 };
+  const cw = W - pad.left - pad.right;
+  const ch = H - pad.top - pad.bottom;
+
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (ch / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(W - pad.right, y);
+    ctx.stroke();
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'right';
+    ctx.fillText(fmtNum(maxVal * (4-i) / 4), pad.left - 8, y + 4);
+  }
+
+  const step = Math.max(1, Math.floor(dates.length / 10));
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'center';
+  dates.forEach((d, i) => {
+    if (i % step === 0 || i === dates.length - 1) {
+      const x = pad.left + (cw / (dates.length - 1 || 1)) * i;
+      ctx.fillText(d, x, H - pad.bottom + 18);
+    }
+  });
+
+  function drawLine(data, color) {
+    if (data.length === 0) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = pad.left + (cw / (data.length - 1 || 1)) * i;
+      const y = pad.top + ch - (v / maxVal) * ch;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  drawLine(hisData, '#0f766e');
+  drawLine(moneyData, '#16a34a');
+
+  ctx.font = '11px Segoe UI';
+  ctx.fillStyle = '#0f766e';
+  ctx.fillRect(pad.left, 8, 12, 12);
+  ctx.fillStyle = '#1f2937';
+  ctx.textAlign = 'left';
+  ctx.fillText('HIS (cột F)', pad.left + 18, 18);
+
+  ctx.fillStyle = '#16a34a';
+  ctx.fillRect(pad.left + 120, 8, 12, 12);
+  ctx.fillStyle = '#1f2937';
+  ctx.fillText('Tiền về (cột P)', pad.left + 138, 18);
+}
+
+function renderBarChart() {
+  const canvas = document.getElementById('barChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.clientWidth - 32;
+  const H = canvas.height = 280;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (filtered.length === 0) {
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '14px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('Không có dữ liệu', W/2, H/2);
+    return;
+  }
+
+  const monthMap = new Map();
+  filtered.forEach(r => {
+    const d = r[COL_DATE];
+    const key = `T${d.getMonth()+1}/${d.getFullYear()}`;
+    if (!monthMap.has(key)) monthMap.set(key, { his: 0, money: 0 });
+    const entry = monthMap.get(key);
+    entry.his += toNum(r[COL_HIS]);
+    entry.money += toNum(r[COL_MONEY]);
+  });
+
+  const months = Array.from(monthMap.keys());
+  const hisData = months.map(m => monthMap.get(m).his);
+  const moneyData = months.map(m => monthMap.get(m).money);
+
+  const maxVal = Math.max(...hisData, ...moneyData, 1);
+  const pad = { top: 20, right: 20, bottom: 50, left: 70 };
+  const cw = W - pad.left - pad.right;
+  const ch = H - pad.top - pad.bottom;
+  const barW = Math.min(30, cw / months.length / 3);
+
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (ch / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(W - pad.right, y);
+    ctx.stroke();
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'right';
+    ctx.fillText(fmtNum(maxVal * (4-i) / 4), pad.left - 8, y + 4);
+  }
+
+  months.forEach((m, i) => {
+    const x = pad.left + (cw / months.length) * i + (cw / months.length) / 2;
+
+    const hH = (hisData[i] / maxVal) * ch;
+    ctx.fillStyle = '#0f766e';
+    ctx.fillRect(x - barW - 2, pad.top + ch - hH, barW, hH);
+
+    const mH = (moneyData[i] / maxVal) * ch;
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(x + 2, pad.top + ch - mH, barW, mH);
+
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText(m, x, H - pad.bottom + 18);
+  });
+
+  ctx.font = '11px Segoe UI';
+  ctx.fillStyle = '#0f766e';
+  ctx.fillRect(pad.left, 8, 12, 12);
+  ctx.fillStyle = '#1f2937';
+  ctx.textAlign = 'left';
+  ctx.fillText('HIS (cột F)', pad.left + 18, 18);
+
+  ctx.fillStyle = '#16a34a';
+  ctx.fillRect(pad.left + 120, 8, 12, 12);
+  ctx.fillStyle = '#1f2937';
+  ctx.fillText('Tiền về (cột P)', pad.left + 138, 18);
+}
+
+// ============ EXPORT ============
+function doExcel() {
+  if (filtered.length === 0) { alert('Không có dữ liệu để xuất!'); return; }
+
+  const aoa = [];
+  const sttRow = [];
+  for (let i = 1; i <= 17; i++) sttRow.push(i);
+  aoa.push(sttRow);
+
+  const titleRow = ['Quận 9'];
+  for (let i = 1; i < 17; i++) titleRow.push('');
+  aoa.push(titleRow);
+
+  for (let i = 0; i < 3; i++) aoa.push(new Array(17).fill(''));
+
+  aoa.push(HEADERS_R5);
+
+  filtered.forEach(r => {
+    const row = [];
+    for (let j = 0; j < 17; j++) {
+      if (j === COL_DATE) {
+        row.push(fmtDate(r[j]));
+      } else {
+        row.push(toNum(r[j]));
+      }
+    }
+    aoa.push(row);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let R = 5; R <= range.e.r; R++) {
+    const cell = ws[XLSX.utils.encode_cell({r: R, c: COL_DATE})];
+    if (cell && cell.v) {
+      cell.t = 's';
+    }
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Quận 9');
+  XLSX.writeFile(wb, `Bao_cao_Quan_9_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+function doPDF() {
+  if (filtered.length === 0) { alert('Không có dữ liệu để xuất!'); return; }
+
+  const element = document.getElementById('tableWrapper').cloneNode(true);
+  element.style.maxHeight = 'none';
+  element.style.overflow = 'visible';
+
+  const opt = {
+    margin: [5, 5, 5, 5],
+    filename: `Bao_cao_Quan_9_${new Date().toISOString().slice(0,10)}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a3', orientation: 'landscape' }
+  };
+
+  html2pdf().set(opt).from(element).save();
+}
+
+// ============ INIT ============
+function initMonthSelect() {
+  const sel = document.getElementById('selMonth');
+  for (let i = 1; i <= 12; i++) {
+    sel.innerHTML += `<option value="${i}">Tháng ${i}</option>`;
+  }
+}
+
+initMonthSelect();
+loadData();
+
+autoRefreshTimer = setInterval(() => {
+  loadData();
+}, 300000);
+
+window.addEventListener('resize', () => {
+  renderCharts();
+});
+</script>
+</body>
+</html>
